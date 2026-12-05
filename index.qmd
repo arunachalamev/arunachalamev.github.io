@@ -1,0 +1,10 @@
+---
+title: "Arunachalam EV"
+listing:
+  contents: posts
+  sort: "date desc"
+  type: default
+  categories: true
+---
+
+Technical notes on machine learning, data science, and things I build — including robotics projects with my son.

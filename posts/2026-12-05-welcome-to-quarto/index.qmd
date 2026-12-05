@@ -1,0 +1,81 @@
+---
+title: "Welcome to my blog"
+description: "A sample article showing code, a GIF, and an image slider in Quarto."
+date: 2026-12-05
+categories: [Quarto, Welcome]
+image: demo.gif
+---
+
+This is a sample article. It shows the three things you asked about — code, a GIF, and an image slider — so you can see them working in Quarto before you write your first real post. Replace this folder with your own article when you're ready.
+
+## Code blocks
+
+Code gets syntax highlighting automatically. This is a plain code block, so it renders without needing Python installed in the GitHub Action:
+
+```python
+def greet(name):
+    return f"Hello, {name}!"
+
+print(greet("reader"))
+```
+
+## GIFs
+
+Put the GIF in the same folder as the article, then link it by file name:
+
+![A short demo animation](demo.gif)
+
+## Image sliders
+
+Quarto has no built-in slider, so this sample uses a small self-contained slider. Copy the HTML block below into any article, put your images in the same folder as that article, and change the file names.
+
+::: {.slider data-slider="true"}
+::: {.slider-track}
+::: {.slider-slide .active}
+![](slide-1.png)
+:::
+::: {.slider-slide}
+![](slide-2.png)
+:::
+::: {.slider-slide}
+![](slide-3.png)
+:::
+:::
+<button class="slider-btn prev" type="button" aria-label="Previous slide">&#10094;</button>
+<button class="slider-btn next" type="button" aria-label="Next slide">&#10095;</button>
+<div class="slider-dots">
+<button class="slider-dot active" type="button" aria-label="Go to slide 1"></button>
+<button class="slider-dot" type="button" aria-label="Go to slide 2"></button>
+<button class="slider-dot" type="button" aria-label="Go to slide 3"></button>
+</div>
+:::
+
+```{=html}
+<style>
+.slider { position: relative; max-width: 100%; margin: 1.5em auto; overflow: hidden; border-radius: 8px; border: 1px solid #e8e8e8; }
+.slider-slide { display: none; }
+.slider-slide.active { display: block; }
+.slider-slide img { display: block; width: 100%; height: auto; }
+.slider-btn { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(0,0,0,0.5); color: #fff; border: none; border-radius: 50%; width: 36px; height: 36px; font-size: 16px; cursor: pointer; }
+.slider-btn.prev { left: 10px; }
+.slider-btn.next { right: 10px; }
+.slider-dots { position: absolute; bottom: 10px; left: 0; right: 0; text-align: center; }
+.slider-dot { display: inline-block; width: 10px; height: 10px; margin: 0 4px; padding: 0; border: none; border-radius: 50%; background: rgba(255,255,255,0.6); cursor: pointer; }
+.slider-dot.active { background: #fff; }
+</style>
+<script>
+document.querySelectorAll('[data-slider]').forEach(function (slider) {
+  var slides = slider.querySelectorAll('.slider-slide');
+  var dots = slider.querySelectorAll('.slider-dot');
+  var current = 0;
+  function show(n) {
+    current = (n + slides.length) % slides.length;
+    slides.forEach(function (s, i) { s.classList.toggle('active', i === current); });
+    dots.forEach(function (d, i) { d.classList.toggle('active', i === current); });
+  }
+  slider.querySelector('.prev').addEventListener('click', function () { show(current - 1); });
+  slider.querySelector('.next').addEventListener('click', function () { show(current + 1); });
+  dots.forEach(function (d, i) { d.addEventListener('click', function () { show(i); }); });
+});
+</script>
+```

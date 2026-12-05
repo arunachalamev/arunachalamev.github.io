@@ -1,0 +1,25 @@
+project:
+  type: website
+
+website:
+  title: "Arunachalam EV"
+  site-url: https://arunachalamev.github.io
+  description: "Technical notes on machine learning, data science, and things I build."
+  navbar:
+    left:
+      - href: index.qmd
+        text: Home
+      - href: about.qmd
+        text: About
+    right:
+      - icon: github
+        href: https://github.com/arunachalamev
+  page-footer:
+    left: "© Arunachalam EV"
+
+format:
+  html:
+    theme: cosmo
+    css: styles.css
+    toc: true
+    code-copy: true

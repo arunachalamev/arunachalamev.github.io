@@ -1,0 +1,5 @@
+---
+title: "About"
+---
+
+I'm Arunachalam — a software engineer working in machine learning and data science. This is where I keep my technical notes and things I build, including robotics projects with my son.

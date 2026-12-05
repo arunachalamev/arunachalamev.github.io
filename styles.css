@@ -1,0 +1,9 @@
+/* Small custom tweaks on top of the Cosmo theme. Keep it simple and clear. */
+
+body {
+  font-size: 1.05rem;
+}
+
+.navbar {
+  font-weight: 600;
+}
