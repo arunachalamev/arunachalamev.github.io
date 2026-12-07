@@ -1,5 +1,40 @@
 ---
 title: "About"
+title-block-style: none
+toc: false
+page-layout: full
 ---
 
-I'm Arunachalam — a software engineer working in machine learning and data science. This is where I keep my technical notes and things I build, including robotics projects with my son.
+```{=html}
+<style>
+.about-hero {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  align-items: center;
+  gap: 2.5rem;
+  padding-bottom: 2rem;
+  border-bottom: 1px solid var(--bs-border-color);
+}
+.about-hero h1 { font-size: clamp(2.5rem, 5vw, 4rem); line-height: 1.1; }
+.about-hero .tagline { color: #2b5a4d; font-size: 1.2rem; font-weight: 600; }
+.about-hero img { width: 100%; height: auto; border-radius: 12px; }
+.about-hero .profile-link { margin-bottom: 0; }
+.about-body { max-width: 710px; margin: 0 auto; }
+.about-body section { padding: 1.5rem 0 0; }
+@media (max-width: 680px) {
+  .about-hero { grid-template-columns: 1fr; gap: 1.25rem; }
+}
+</style>
+<div class="about-page">
+<div class="about-hero"><div><h1>Hi, I’m Arunachalam.</h1><p class="tagline">Learner. Experimenter.</p><p>I’m a software engineer working with data, machine learning, deep learning, and AI. I like solving problems by exploring and visualizing data, building models, and putting them to work in real products and workflows.</p><p class="profile-link"><a href="https://www.linkedin.com/in/arunachalamev/">LinkedIn</a></p></div><img src="images/about-portrait.webp" width="2048" height="1365" alt="Arunachalam standing in front of a misty mountain and evergreen trees"></div>
+<div class="about-body">
+<section><h2>Selected work</h2>
+<p>I currently work at <strong>Meta</strong>, where my work has included ads models that use social context to improve relevance on Facebook and Instagram. More recently, I’ve been exploring <strong>MTML</strong> and <strong>Multi-gate Mixture-of-Experts (MMoE)</strong> for models that predict how close people are to one another, focusing on how prediction tasks can share what they learn while adapting to different objectives.</p>
+<p>At <strong>Microsoft</strong>, I worked on predictive modeling, including neural networks and <a href="https://learn.microsoft.com/en-us/sql/machine-learning/r/reference/microsoftml/rxfasttrees?view=sql-server-ver17">FastRank</a> models. For Bing Ads, I used online A/B testing to measure the impact of model changes and monitored how the models performed in production. I also worked on deep learning for ranking and relevance evaluation in Bing Image Search. In Azure Security, I built an anomaly detection pipeline that used an autoencoder to flag unusual activity in <a href="https://learn.microsoft.com/en-us/azure/key-vault/general/overview">Azure Key Vault</a> logs.</p>
+<p>At <strong>Staples</strong>, I helped build a catalog search and retrieval system for product matching that cut the time associates spent processing quotes from <strong>three days to under two hours</strong>. I also prototyped conversational search using retrieval-augmented generation (RAG).</p></section>
+<section><h2>Education and research</h2><p>I earned a bachelor’s degree in Computer Science and Engineering from the University of Madras and an M.E. in Computer Science and Engineering from the Indian Institute of Science (IISc), Bangalore. At IISc’s <a href="https://www.csa.iisc.ac.in/about-us/chairs-welcome/">Department of Computer Science and Automation (CSA)</a>, my machine learning research included clustering with non-negative matrix factorization and gradient descent, as well as multi-view learning. I enjoyed working through the math and then turning it into algorithms I could test.</p></section>
+<section><h2>What I’m building now</h2><p>I’ve been adopting AI tools in my engineering workflow and building agentic workflows for tasks like product data ingestion, validation, and on-call investigation. That includes setting up skill harnesses that give agents reusable skills, tool integrations, and examples, then defining where the workflow needs validation or human review.</p>
+<p>I share notes here on math, data, machine learning, deep learning, and AI, along with small projects I build to understand those ideas better. I enjoy solving logic and math puzzles and exploring how mathematical ideas apply to everyday problems.</p></section>
+</div>
+</div>
+```
