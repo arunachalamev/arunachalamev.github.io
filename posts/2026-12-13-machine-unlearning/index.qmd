@@ -1,0 +1,311 @@
+---
+title: "Can a Model Unlearn Bad Data?"
+subtitle: "Six machine unlearning strategies, explained with one Python example."
+description: " "
+date: 2026-12-13
+categories: [Machine Learning, Python, Machine Unlearning]
+---
+
+## What is Machine Unlearning?
+
+**Machine unlearning** updates a trained model to remove the influence of selected training examples. Faulty readings, incorrect labels, and data deletion requests can all give us a reason to do this.
+
+Suppose a faulty sensor adds 20 minutes to its 8 a.m. readings for five days. A traffic model trained on those readings predicts 15 minutes for a drive that usually takes 10. You fix the sensor and delete the five readings. The model still predicts 15 minutes because the fitted weights already reflect those readings.
+
+## How Training Data Influences a Model
+
+We'll generate 60 readings from two weeks, five weekdays, two sensors, and three hours. The model has one feature, whether the reading was taken at 8 a.m. The first column of the design matrix gives it an intercept. Run the Python blocks in order with NumPy and Matplotlib installed.
+
+```python
+import matplotlib.pyplot as plt
+import numpy as np
+
+rows = []
+for week in (1, 2):
+    for variation in (-1, 0, 1, 0, 0):
+        for sensor in ("A", "B"):
+            for hour in (7, 8, 9):
+                rush = int(hour == 8)
+                faulty = week == 2 and sensor == "B" and rush == 1
+                minutes = 7 + 3 * rush + variation + 20 * faulty
+                rows.append((week, sensor, rush, minutes, faulty))
+
+weeks = np.array([row[0] for row in rows])
+sensors = np.array([row[1] for row in rows])
+rush = np.array([row[2] for row in rows])
+y = np.array([row[3] for row in rows], dtype=float)
+forget = np.array([row[4] for row in rows], dtype=bool)
+X = np.column_stack((np.ones(len(rows)), rush))
+at_8am = np.array([1, 1])
+
+def fit(X, y):
+    return np.linalg.lstsq(X, y, rcond=None)[0]
+
+original = fit(X, y)
+print(f"Original 8 a.m. prediction: {at_8am @ original:.1f} min")
+
+positions = np.flatnonzero(rush)
+fig, ax = plt.subplots()
+for mask, label in ((~forget, "Valid"), (forget, "Faulty")):
+    selected = mask[positions]
+    ax.scatter(np.flatnonzero(selected) + 1, y[positions[selected]], label=label)
+ax.set(xlabel="8 a.m. reading number", ylabel="Travel time (minutes)")
+ax.legend()
+fig.tight_layout()
+plt.show()
+```
+
+::: {.cell-output .cell-output-stdout}
+**Output**
+
+```text
+Original 8 a.m. prediction: 15.0 min
+```
+:::
+
+![Actual 8 a.m. training readings, with the faulty readings highlighted.](faulty-readings.svg){fig-alt="A scatter plot showing fifteen valid readings near 10 minutes and five faulty readings near 30 minutes."}
+
+Five of the 20 rush-hour readings are inflated by 20 minutes each. That raises the rush-hour average by $5 \times 20 / 20 = 5$ minutes.
+
+## Formal Definition and the Retraining Baseline
+
+Let $D$ be the original training dataset, $F$ the **forget set**, and $R = D \setminus F$ the **retain set**. With training algorithm $A$ and unlearning algorithm $U$, the comparison is between two models.
+
+$$
+M_U = U(A(D), F, R), \qquad M_R = A(R).
+$$
+
+An unlearning method may also use artifacts saved during training, such as statistics or checkpoints. For this deterministic regression, we can compare predictions and weights directly. For randomized training, an exact unlearning guarantee concerns the distribution of models produced by retraining.
+
+```python
+X_forget, y_forget = X[forget], y[forget]
+X_retain, y_retain = X[~forget], y[~forget]
+
+print(f"Forget: {len(y_forget)}, retain: {len(y_retain)}")
+print(f"Existing prediction after deleting rows: {at_8am @ original:.1f} min")
+```
+
+::: {.cell-output .cell-output-stdout}
+**Output**
+
+```text
+Forget: 5, retain: 55
+Existing prediction after deleting rows: 15.0 min
+```
+:::
+
+The output is five forgotten rows, 55 retained rows, and the same **15-minute** prediction.
+
+## Machine Unlearning Strategies
+
+### 1. Full Retraining
+
+Fit a fresh model on the retained rows. This gives us the **10-minute** reference for the original training pipeline.
+
+```python
+reference = fit(X_retain, y_retain)
+print(f"Clean retrain: {at_8am @ reference:.1f} min")
+```
+
+::: {.cell-output .cell-output-stdout}
+**Output**
+
+```text
+Clean retrain: 10.0 min
+```
+:::
+
+### 2. Sufficient Statistics Subtraction
+
+For this full-rank least-squares problem, $X^\top X$ and $X^\top y$ are enough to recover the weights. Each row contributes to both quantities, so we can subtract the forgotten rows and solve again.
+
+```python
+gram = X.T @ X
+cross = X.T @ y
+updated_gram = gram - X_forget.T @ X_forget
+updated_cross = cross - X_forget.T @ y_forget
+
+subtracted = np.linalg.solve(updated_gram, updated_cross)
+print(f"8 a.m. prediction: {at_8am @ subtracted:.2f} min")
+```
+
+::: {.cell-output .cell-output-stdout}
+**Output**
+
+```text
+8 a.m. prediction: 10.00 min
+```
+:::
+
+In a deployed workflow, save the original statistics at training time. Here we compute them inline to show what is stored.
+
+### 3. Sharded Retraining (SISA)
+
+SISA trains independent models on shards, divides each shard into slices, and aggregates the shard predictions. A deletion triggers replay from a checkpoint before the affected slice. In this example, sensors are shards and weeks are slices. We use cumulative least-squares statistics as checkpoint state.
+
+```python
+def statistics(mask):
+    return X[mask].T @ X[mask], X[mask].T @ y[mask]
+
+# Sensor A's fitted shard can be reused.
+a_weights = np.linalg.solve(*statistics(sensors == "A"))
+
+# Restore Sensor B's week-one checkpoint and replay clean week-two rows.
+b_week1 = (sensors == "B") & (weeks == 1)
+b_week2_retain = (sensors == "B") & (weeks == 2) & ~forget
+b_gram, b_cross = statistics(b_week1)
+replay_gram, replay_cross = statistics(b_week2_retain)
+b_weights = np.linalg.solve(b_gram + replay_gram, b_cross + replay_cross)
+
+sharded = (a_weights + b_weights) / 2
+sharded_reference = np.mean(
+    [np.linalg.solve(*statistics((sensors == s) & ~forget)) for s in ("A", "B")],
+    axis=0,
+)
+print(f"8 a.m. prediction: {at_8am @ sharded:.2f} min")
+```
+
+::: {.cell-output .cell-output-stdout}
+**Output**
+
+```text
+8 a.m. prediction: 10.00 min
+```
+:::
+
+The reference for SISA is a fresh fit of the **same sharded pipeline**. Its prediction also happens to match the global clean fit in this example.
+
+### 4. Gradient-Based Parameter Correction
+
+Use the gradient and Hessian of the retained least-squares objective to update the original weights. The objective is quadratic and the retained design has full rank, so one Newton step reaches the clean solution.
+
+```python
+gradient = X_retain.T @ (X_retain @ original - y_retain)
+hessian = X_retain.T @ X_retain
+corrected = original - np.linalg.solve(hessian, gradient)
+print(f"8 a.m. prediction: {at_8am @ corrected:.2f} min")
+```
+
+::: {.cell-output .cell-output-stdout}
+**Output**
+
+```text
+8 a.m. prediction: 10.00 min
+```
+:::
+
+This demonstration computes curvature from the retained rows. It illustrates the update and makes no computational savings assumption.
+
+### 5. Fine-Tuning on Retained Data
+
+Start from the original weights and take a few gradient steps using the retained rows. Track the 8 a.m. prediction after every step.
+
+```python
+fine_tuned = original.copy()
+history = [at_8am @ fine_tuned]
+for _ in range(5):
+    gradient = X_retain.T @ (X_retain @ fine_tuned - y_retain) / len(y_retain)
+    fine_tuned -= 0.5 * gradient
+    history.append(at_8am @ fine_tuned)
+print(f"8 a.m. prediction: {at_8am @ fine_tuned:.2f} min")
+```
+
+::: {.cell-output .cell-output-stdout}
+**Output**
+
+```text
+8 a.m. prediction: 11.90 min
+```
+:::
+
+The prediction moves toward 10 minutes. Its remaining gap depends on the learning rate and the number of steps.
+
+### 6. Teacher–Student Distillation
+
+Keep the original model frozen as the teacher. Train a student on retained inputs using targets that average the real labels and the teacher's predictions. This simple experiment shows how distillation can pass along the influence of forgotten data.
+
+```python
+teacher_predictions = X_retain @ original
+student_targets = 0.5 * y_retain + 0.5 * teacher_predictions
+student = fit(X_retain, student_targets)
+print(f"8 a.m. prediction: {at_8am @ student:.2f} min")
+```
+
+::: {.cell-output .cell-output-stdout}
+**Output**
+
+```text
+8 a.m. prediction: 12.50 min
+```
+:::
+
+The teacher predicts 15 minutes even on retained 8 a.m. examples. With these equally weighted targets, the student predicts **12.5 minutes**.
+
+## Evaluating Unlearning Against the Retraining Baseline
+
+Check both off-peak and rush-hour predictions. They cover every input value in this one-feature model. Each method is compared with the reference for its own training pipeline.
+
+```python
+models = {
+    "Full retraining": (reference, reference),
+    "Statistics subtraction": (subtracted, reference),
+    "SISA": (sharded, sharded_reference),
+    "Parameter correction": (corrected, reference),
+    "Fine-tuning": (fine_tuned, reference),
+    "Distillation": (student, reference),
+}
+both_hours = np.array([[1, 0], [1, 1]])
+for name, (weights, baseline) in models.items():
+    predictions = both_hours @ weights
+    gap = np.max(np.abs(both_hours @ (weights - baseline)))
+    print(f"{name:24} {predictions[0]:5.2f} / {predictions[1]:5.2f} min"
+          f"   max gap: {gap:.2f} min")
+
+fig, (before, after) = plt.subplots(1, 2, figsize=(11, 4), sharex=True)
+before.barh(["Original", "Rows deleted", "Clean retrain"], [15, 15, 10])
+before.set(xlabel="8 a.m. prediction (minutes)", title="Deleting rows leaves the fitted model unchanged")
+after.barh(list(models), [at_8am @ weights for weights, _ in models.values()])
+after.axvline(at_8am @ reference, color="black", linestyle="--", label="Global clean fit")
+after.set(xlabel="8 a.m. prediction (minutes)", title="Results after model updates")
+after.legend()
+fig.tight_layout()
+plt.show()
+
+fig, ax = plt.subplots()
+ax.plot(range(len(history)), history, marker="o")
+ax.axhline(at_8am @ reference, color="black", linestyle="--", label="Clean fit")
+ax.set(xlabel="Gradient steps", ylabel="8 a.m. prediction (minutes)")
+ax.legend()
+fig.tight_layout()
+plt.show()
+```
+
+::: {.cell-output .cell-output-stdout}
+**Output**
+
+```text
+Full retraining           7.00 / 10.00 min   max gap: 0.00 min
+Statistics subtraction    7.00 / 10.00 min   max gap: 0.00 min
+SISA                      7.00 / 10.00 min   max gap: 0.00 min
+Parameter correction      7.00 / 10.00 min   max gap: 0.00 min
+Fine-tuning               6.10 / 11.90 min   max gap: 1.90 min
+Distillation              7.00 / 12.50 min   max gap: 2.50 min
+```
+:::
+
+![The six strategies compared against the 10-minute clean reference.](strategy-predictions.svg){fig-alt="Four strategies predict 10 minutes. Fine-tuning predicts 11.90 and distillation predicts 12.50."}
+
+Agreement on these inputs is enough to compare predictions in this toy model. For a larger model, evaluate behavior on retained data and probe for residual influence from forgotten examples. The evidence needed depends on the deletion goal.
+
+## Comparing Guarantees and Computational Costs
+
+| Strategy | What it needs | Work after deletion | Result in this example |
+|---|---|---|---|
+| Full retraining | Retained rows | Fit the entire model | Clean reference |
+| Sufficient statistics subtraction | Saved statistics and contributions from forgotten rows | Subtract and solve | Matches the global clean fit up to numerical precision |
+| SISA | Shards, slices, and checkpoints | Replay affected shards | Matches a fresh run of the same sharded pipeline |
+| Parameter correction | Original weights, retained gradient, and curvature | Compute and solve for a weight update | Matches the global clean fit in one Newton step |
+| Fine-tuning | Original weights and retained rows | Run additional gradient steps | Moves toward the clean fit |
+| Teacher–student distillation | Teacher predictions and retained labels | Fit a student | Carries over some of the teacher's bias |
+
+The faulty sensor example gives us a concrete test. Deleting five readings leaves the original prediction at **15 minutes**. A clean retrain brings it to **10**. Every shortcut can now be judged by how closely it reproduces its retraining reference and what work it saves.
