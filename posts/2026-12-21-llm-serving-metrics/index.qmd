@@ -1,0 +1,74 @@
+---
+title: "From First Token to Goodput: How to Measure LLM Serving"
+subtitle: "Ten LLM serving metrics, explained with a streaming coding assistant"
+date: 2026-12-21
+description: "A worked example of latency, throughput, and how many replies arrive on time."
+categories: [Machine Learning, LLM Serving]
+image: request-latency-timeline.png
+format:
+  html:
+    css: article.css
+    toc: true
+resources:
+  - request-latency-timeline.gif
+  - request-latency-timeline.png
+  - throughput-and-goodput.gif
+  - throughput-and-goodput.png
+---
+
+## Definitions and worked examples
+
+The examples come from a single streamed reply and a 10-second synthetic load test. The app's targets are a first token within 500 ms and a complete reply within 3 seconds.
+
+| Metric | Definition | Simple calculation |
+|:--------------|:---------------------|:-----------------------------------|
+| **Queue time** | Time a request waits in the server queue before processing begins. | Processing starts at 125 ms. The request joined at 35 ms. **125 − 35 = 90 ms**. |
+| **Prefill time** | Time the model spends processing the input prompt before streaming output. | Prefill runs from 125 ms to 265 ms. **265 − 125 = 140 ms**. |
+| **Time to first token (TTFT)** | Time from sending a request to receiving its first visible token. | The request starts at 0 ms and the first token arrives at 300 ms. **300 − 0 = 300 ms**. |
+| **Inter-token latency (ITL)** | The time between two consecutive output tokens. | The stalled stream's last two tokens arrive at 375 and 700 ms. **700 − 375 = 325 ms**. |
+| **Time per output token (TPOT)** | The average gap between output tokens in a reply. | Five tokens create four gaps. **(700 − 300) ÷ 4 = 100 ms/token**. |
+| **End-to-end latency (E2EL)** | Time from sending a request to receiving the complete reply. | The client sends at 0 ms and receives the complete reply at 700 ms. **700 − 0 = 700 ms**. |
+| **P95 latency** | The 95th percentile of a specified latency across requests. | Sort the 100 successful requests by TTFT. The nearest rank is **0.95 × 100 = 95**. The 95th value is **924 ms**. |
+| **Output token throughput** | Number of output tokens generated across all requests per second. | 100 replies generate 100 tokens each in 10 seconds. **10,000 ÷ 10 = 1,000 tokens/s**. |
+| **Request throughput** | Number of successful completions per second. | 100 requests succeed in 10 seconds. **100 ÷ 10 = 10 replies/s**. |
+| **Goodput** | Number of successful completions per second that meet all the app's latency targets. | 45 replies meet both deadlines in 10 seconds. **45 ÷ 10 = 4.5 on-time replies/s**. |
+
+## Two animated examples
+
+### One request from send to completion
+
+```{=html}
+<figure class="article-figure">
+<img class="animated-figure" src="request-latency-timeline.gif" alt="One streamed reply starts at 300 milliseconds and completes at 700 milliseconds. Before the first token, there are two 35-millisecond transit segments, 90 milliseconds of queueing, and 140 milliseconds of prefill. The last token gap is 325 milliseconds. The four gaps average 100 milliseconds per output token.">
+<img class="still-figure" src="request-latency-timeline.png" alt="One streamed reply starts at 300 milliseconds and completes at 700 milliseconds. Before the first token, there are two 35-millisecond transit segments, 90 milliseconds of queueing, and 140 milliseconds of prefill. The last token gap is 325 milliseconds. The four gaps average 100 milliseconds per output token.">
+<figcaption>
+The replay slows down time. Watch for the pause after “The test fixture
+returns.”
+</figcaption>
+</figure>
+```
+
+### Many requests in one 10-second window
+
+```{=html}
+<figure class="article-figure">
+<img class="animated-figure" src="throughput-and-goodput.gif" alt="Five example requests overlap in a 10-second heavy-load run with 130 submissions. Across the full run, 10,000 tokens are generated, 100 replies complete successfully, and 45 meet both deadlines. The corresponding rates are 1,000 tokens per second, 10 successful replies per second, and 4.5 on-time replies per second.">
+<img class="still-figure" src="throughput-and-goodput.png" alt="Five example requests overlap in a 10-second heavy-load run with 130 submissions. Across the full run, 10,000 tokens are generated, 100 replies complete successfully, and 45 meet both deadlines. The corresponding rates are 1,000 tokens per second, 10 successful replies per second, and 4.5 on-time replies per second.">
+<figcaption>
+The animation follows five example requests. The totals cover all 130
+submissions in the 10-second example.
+</figcaption>
+</figure>
+```
+
+## What the metrics tell you
+
+When you click **Explain failure** next to a broken test, **TTFT** tells you how long you stare at a blank panel. **Queue time** tells you how long the request waited before processing began. **Prefill time** tells you how long the model spent processing the prompt. Add 70 ms of network transit to those server stages and you get the 300 ms first-token wait in the replay.
+
+Once text starts arriving, **ITL** measures each pause and **TPOT** averages those pauses. The biggest gap in the replay is 325 ms, even though the average is 100 ms per token. **End-to-end latency** covers the full wait, from clicking Explain to getting the complete reply.
+
+Across requests, **p95** tells you how slow the tail gets for whichever latency you chose. In the heavy run, p95 TTFT is 924 ms. At least 95 of the 100 successful requests received their first token by 924 ms. The app's target was 500 ms.
+
+When traffic rises, **output token throughput** counts tokens, **request throughput** counts successful replies, and **goodput** counts the successful replies that arrived within both deadlines. From the busy run to the heavy run, output rose from 900 to 1,000 tokens per second while goodput fell from 8.1 to 4.5 on-time replies per second. If you're sizing a coding assistant for interactive use, that drop tells you when serving more traffic is leaving fewer users with a timely answer.
+
+*The serving-metrics topic are inspired by [Daily Dose of Data Science](https://blog.dailydoseofds.com/p/10-llm-latency-and-throughput-metrics). The scenario and animations were created for this article.*
