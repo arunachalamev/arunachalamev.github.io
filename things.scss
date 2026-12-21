@@ -1,0 +1,44 @@
+/*-- scss:defaults --*/
+$web-font-path: false;
+$font-family-sans-serif: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+$body-bg: #fff !default;
+$body-color: #363942 !default;
+$headings-color: #20232b !default;
+$primary: #1767cc !default;
+$border-color: #e4e7ed !default;
+$code-block-bg: #f5f7fa !default;
+$text-muted: #616978 !default;
+$link-color: $primary;
+$code-color: $primary;
+$navbar-bg: $body-bg;
+$navbar-fg: $body-color;
+$navbar-hl: $primary;
+$footer-bg: $body-bg;
+$footer-fg: $text-muted;
+$headings-font-weight: 700;
+$line-height-base: 1.65;
+
+/*-- scss:rules --*/
+.navbar {
+  box-shadow: none;
+  border-bottom: 1px solid $border-color;
+  font-size: .95rem;
+  font-weight: 500;
+}
+.navbar-brand { font-weight: 700; }
+
+main h2, main .listing-title a { color: $primary; }
+main .listing-title a:hover { text-decoration: underline; }
+main .subtitle, .listing-date { color: $text-muted; }
+
+main .quarto-listing-default .listing-categories .listing-category,
+#title-block-header .quarto-category {
+  background: rgba($primary, .09);
+  color: $primary;
+  border: 0;
+  border-radius: 6px;
+  padding: .12rem .5rem;
+  text-transform: none;
+  font-size: .8rem;
+  opacity: 1;
+}
