@@ -16,10 +16,10 @@ website:
         href: https://github.com/arunachalamev
   page-footer:
     left: "© Arunachalam EV"
-  google-analytics: "G-LD5293EYJ6"
 
 format:
   html:
+    include-in-header: _analytics.html
     theme:
       light: [zephyr, things.scss]
       dark: [darkly, things.scss, things-dark.scss]

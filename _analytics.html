@@ -1,0 +1,51 @@
+<script>
+(() => {
+  const url = new URL(location.href);
+  const action = url.searchParams.get("exclude-me");
+  const key = "blog.analyticsExcluded";
+  const production = url.origin === "https://arunachalamev.github.io";
+  let excluded = false;
+  let saved = true;
+
+  try {
+    if (action === "true") localStorage.setItem(key, "true");
+    if (action === "false") localStorage.removeItem(key);
+    excluded = localStorage.getItem(key) === "true";
+  } catch {
+    // Skip analytics when the browser cannot read the preference.
+    saved = false;
+    excluded = true;
+  }
+
+  if (["true", "false", "status"].includes(action)) {
+    url.searchParams.delete("exclude-me");
+    history.replaceState(history.state, "", url.href);
+    document.addEventListener("DOMContentLoaded", () => {
+      const notice = document.createElement("p");
+      notice.className = "alert alert-info";
+      notice.setAttribute("role", "status");
+      notice.textContent = !saved
+        ? "Browser storage unavailable. Analytics skipped for this visit. Preference could not be verified."
+        : !production
+          ? "Analytics is off in previews. This setting only applies to the preview."
+          : excluded
+            ? "Analytics is off for this site in this browser."
+            : "Analytics is enabled for this site in this browser.";
+      (document.querySelector("main") || document.body).prepend(notice);
+    });
+    // Never count a preference change or status check.
+    return;
+  }
+
+  if (!production || excluded) return;
+  const id = "G-LD5293EYJ6";
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () { window.dataLayer.push(arguments); };
+  window.gtag("js", new Date());
+  window.gtag("config", id, { anonymize_ip: true });
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = "https://www.googletagmanager.com/gtag/js?id=" + id;
+  document.head.appendChild(script);
+})();
+</script>
